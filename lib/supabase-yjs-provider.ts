@@ -15,7 +15,7 @@ const PEER_SYNC_WAIT_MS = 500;
 // Three broadcast events: "update" (doc changes), "awareness" (cursors/names) and "sync-request"
 // (a newcomer asking peers for their full state, to catch up on unsaved edits).
 //
-// Tutorial scope: this is a public channel, so anyone with the anon key and the doc id could join.
+// Note: this is a public channel, so anyone with the anon key and the doc id could join.
 // For production, use a private channel with Supabase Realtime Authorization (RLS on
 // realtime.messages) and sign clients in with their Clerk session token.
 export class SupabaseYjsProvider {
