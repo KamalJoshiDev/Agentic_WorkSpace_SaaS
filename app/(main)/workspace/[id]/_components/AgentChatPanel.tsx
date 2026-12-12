@@ -2,22 +2,53 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Send, Square, Wand2 } from "lucide-react";
+import { Send, Square, Trash2, Wand2 } from "lucide-react";
+import { toast } from "sonner";
 import { isToolUIPart, isDynamicToolUIPart } from "ai";
 import type { WorkspaceAgentChat } from "@/hooks/use-workspace-agent-chat";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { clearAgentMessages } from "@/actions/agent-chat";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MicButton } from "@/components/MicButton";
 import { useUpgradeDialog } from "@/components/UpgradeDialog";
 import { PROMPT_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
 import { submitOnEnter } from "@/lib/utils";
 
-export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; isReady: boolean }) {
+export function AgentChatPanel({
+  chat,
+  workspaceId,
+  isReady,
+}: {
+  chat: WorkspaceAgentChat;
+  workspaceId: string;
+  isReady: boolean;
+}) {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, stop, status, error } = chat;
+  const [confirmClear, setConfirmClear] = useState(false);
+  const { messages, sendMessage, stop, status, error, setMessages } = chat;
   const openUpgrade = useUpgradeDialog();
 
   const isBusy = status === "submitted" || status === "streaming";
+
+  const handleClear = async () => {
+    try {
+      await clearAgentMessages(workspaceId);
+      setMessages([]);
+    } catch {
+      toast.error("Couldn't clear the chat");
+    }
+    setConfirmClear(false);
+  };
 
   const handleSend = () => {
     const trimmed = input.trim();
@@ -45,6 +76,19 @@ export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; is
           <div className="flex h-14 shrink-0 items-center gap-2 border-b border-foreground/6 px-4 text-sm font-medium">
             <Image src="/brand/mascot-dark.png" alt="" width={18} height={18} className="invert dark:invert-0 size-4.5" />
             Outpost Agent
+            {messages.length > 0 && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="ml-auto text-muted-foreground"
+                aria-label="Clear chat"
+                title="Clear chat"
+                disabled={isBusy}
+                onClick={() => setConfirmClear(true)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -160,6 +204,23 @@ export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; is
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
+
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent className="pointer-events-auto">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear this chat?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This deletes the conversation for everyone in the workspace. The doc and canvas stay as they are.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={handleClear}>
+              Clear chat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

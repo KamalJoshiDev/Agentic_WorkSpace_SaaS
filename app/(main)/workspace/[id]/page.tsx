@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Block } from "@blocknote/core";
 import type { TLEditorSnapshot } from "tldraw";
 import { prisma } from "@/lib/prisma";
+import { HISTORY_LIMIT, toChatMessages } from "@/lib/agent-history";
 import { canAccessWorkspace } from "@/lib/workspace-access";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,15 @@ export default async function WorkspacePage({
     },
   });
   if (!workspace) notFound();
+
+  // Newest messages first so the limit keeps the latest, then back into reading order.
+  const savedMessages = await prisma.agentMessage.findMany({
+    where: { workspaceId: id },
+    orderBy: { createdAt: "desc" },
+    take: HISTORY_LIMIT,
+    select: { messageId: true, role: true, parts: true },
+  });
+  const initialMessages = toChatMessages(savedMessages.reverse());
   const entitlements = await getEntitlements(workspaceOwnerId(workspace));
 
   const showDoc = view === "doc" || view === "both";
@@ -102,7 +112,11 @@ export default async function WorkspacePage({
               canShare={entitlements.publicSharing}
               canExportPdf={entitlements.pdfExport}
             />
-            <AgentToggleButton workspaceId={id} initialPrompt={typeof prompt === "string" ? prompt : undefined} />
+            <AgentToggleButton
+              workspaceId={id}
+              initialPrompt={typeof prompt === "string" ? prompt : undefined}
+              initialMessages={initialMessages}
+            />
           </div>
         </header>
 

@@ -56,6 +56,7 @@ model Workspace {
   doc          Doc?
   canvas       Canvas?
   agentPrompts AgentPrompt[]
+  agentMessages AgentMessage[]
 
   @@index([creatorId])
   @@index([clerkOrgId])
@@ -100,4 +101,22 @@ model AgentPrompt {
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
   @@index([ownerId, createdAt])
+}
+
+// The agent conversation, one row per chat message, so it survives a reload and every teammate
+// sees the same history. One row per message (not one blob per workspace) so two people
+// chatting at once can't overwrite each other. `messageId` is the AI SDK's own message id.
+model AgentMessage {
+  id          String   @id @default(cuid())
+  workspaceId String
+  messageId   String
+  role        String
+  // The message's UI parts (text and finished tool calls), as the AI SDK produced them.
+  parts       Json
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, messageId])
+  @@index([workspaceId, createdAt])
 }
