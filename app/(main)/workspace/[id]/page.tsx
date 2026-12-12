@@ -5,6 +5,7 @@ import type { Block } from "@blocknote/core";
 import type { TLEditorSnapshot } from "tldraw";
 import { prisma } from "@/lib/prisma";
 import { canAccessWorkspace } from "@/lib/workspace-access";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { EditableWorkspaceName } from "./_components/EditableWorkspaceName";
 import { DocEditor } from "@/components/DocEditorLoader";
@@ -58,7 +59,7 @@ export default async function WorkspacePage({
     <WorkspaceEditorsProvider>
       <div className="flex h-dvh flex-col overflow-hidden">
         {/* Logo (back to dashboard) and name left, view switcher centered, actions right. */}
-        <header className="flex h-14 shrink-0 items-center border-b border-white/6 bg-background px-4">
+        <header className="flex h-14 shrink-0 items-center border-b border-foreground/6 bg-background px-4">
           <div className="flex flex-1 items-center gap-3">
             <Link
               href="/dashboard"
@@ -69,13 +70,13 @@ export default async function WorkspacePage({
                 alt="Back to dashboard"
                 width={24}
                 height={24}
-                className="size-6"
+                className="invert dark:invert-0 size-6"
               />
             </Link>
             <EditableWorkspaceName workspaceId={id} initialName={workspace.name} />
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/3 p-1">
+          <div className="flex items-center gap-1 rounded-lg border border-foreground/10 bg-foreground/3 p-1">
             {(["doc", "both", "canvas"] as const).map((mode) => (
               <Button
                 key={mode}
@@ -92,6 +93,7 @@ export default async function WorkspacePage({
           </div>
 
           <div className="flex flex-1 items-center justify-end gap-2">
+            <ThemeToggle />
             <PlanButton upgradeOnlyWhenOut />
             <ShareDialog
               workspaceId={id}

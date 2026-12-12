@@ -73,7 +73,7 @@ export function PricingPlans({
         </div>
       )}
 
-      <div className="mx-auto mb-10 flex w-fit rounded-full border border-white/10 bg-white/3 p-1">
+      <div className="mx-auto mb-10 flex w-fit rounded-full border border-foreground/10 bg-foreground/3 p-1">
         {TABS.map(({ value, label }) => (
           <button
             key={value}
@@ -90,7 +90,7 @@ export function PricingPlans({
 
       <div className={`grid gap-6 ${sortedPlans.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         {isLoading
-          ? [0, 1].map((i) => <div key={i} className="h-96 animate-pulse rounded-2xl border border-white/8 bg-white/3" />)
+          ? [0, 1].map((i) => <div key={i} className="h-96 animate-pulse rounded-2xl border border-foreground/8 bg-foreground/3" />)
           : sortedPlans.map((plan) => {
               const price = planPrice(plan);
               const isCurrent =
@@ -103,7 +103,7 @@ export function PricingPlans({
                   className={`relative flex flex-col rounded-2xl border p-7 ${
                     isFeatured
                       ? "border-primary/40 bg-primary/4 shadow-2xl shadow-primary/5"
-                      : "border-white/10 bg-white/2"
+                      : "border-foreground/10 bg-foreground/2"
                   }`}
                 >
                   {/* Sits centered on the card's top border. */}
@@ -115,7 +115,7 @@ export function PricingPlans({
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold">{plan.name}</h3>
                     {isCurrent && (
-                      <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-muted-foreground">
+                      <span className="rounded-full border border-foreground/15 px-2.5 py-0.5 text-xs text-muted-foreground">
                         Current plan
                       </span>
                     )}
@@ -217,7 +217,7 @@ function PlanAction({
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-lg border border-white/10 bg-white/3 px-4 py-3 text-center text-sm text-muted-foreground">
+    <p className="rounded-lg border border-foreground/10 bg-foreground/3 px-4 py-3 text-center text-sm text-muted-foreground">
       {children}
     </p>
   );

@@ -15,7 +15,8 @@ import { useWorkspaceEditors } from "@/components/WorkspaceEditorsContext";
 import type { SupabaseYjsProvider } from "@/lib/supabase-yjs-provider";
 import { toBase64 } from "@/lib/base64";
 import { colorForUser } from "@/lib/utils";
-import { outpostDarkTheme } from "@/lib/blocknote-theme";
+import { useTheme } from "next-themes";
+import { outpostDarkTheme, outpostLightTheme } from "@/lib/blocknote-theme";
 
 const SAVE_DEBOUNCE_MS = 1000;
 
@@ -58,6 +59,7 @@ function CollaborativeEditor({
   user: { name: string; color: string };
 }) {
   const fragment = doc.getXmlFragment("document-store");
+  const { resolvedTheme } = useTheme();
   const editor = useCreateBlockNote({
     extensions: [CollaborationExtension({ fragment, user, provider })],
   });
@@ -104,7 +106,7 @@ function CollaborativeEditor({
 
   return (
     <div className="h-full overflow-y-auto pt-6">
-      <BlockNoteView editor={editor} theme={outpostDarkTheme} />
+      <BlockNoteView editor={editor} theme={resolvedTheme === "light" ? outpostLightTheme : outpostDarkTheme} />
     </div>
   );
 }

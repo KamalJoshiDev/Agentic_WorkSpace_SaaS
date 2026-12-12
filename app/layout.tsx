@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
-import { dark } from "@clerk/ui/themes";
+import { shadcn } from "@clerk/ui/themes";
+import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/components/AppShell";
@@ -48,24 +49,22 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // Outpost is dark-only, so Clerk's baseTheme is hardcoded to dark rather than synced to a toggle.
-    <ClerkProvider
-      appearance={{
-        theme: dark,
-        variables: { colorPrimary: "oklch(0.74 0.16 55)" },
-      }}
-    >
+    // Clerk's shadcn theme reads our CSS variables, so its forms follow the light/dark toggle.
+    <ClerkProvider appearance={{ theme: shadcn }}>
       <html
         lang="en"
-        className={`dark ${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
+        suppressHydrationWarning
+        className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col">
-          <TooltipProvider>
-            <UpgradeDialogProvider>
-              <AppShell>{children}</AppShell>
-            </UpgradeDialogProvider>
-          </TooltipProvider>
-          <Toaster richColors />
+          <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+            <TooltipProvider>
+              <UpgradeDialogProvider>
+                <AppShell>{children}</AppShell>
+              </UpgradeDialogProvider>
+            </TooltipProvider>
+            <Toaster richColors />
+          </ThemeProvider>
         </body>
       </html>
     </ClerkProvider>

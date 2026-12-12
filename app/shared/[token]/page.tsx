@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,14 +34,15 @@ export default async function SharedPage({ params }: PageProps<"/shared/[token]"
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/6 bg-background px-4">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-foreground/6 bg-background px-4">
         <Link href="/" className="flex size-8 items-center justify-center rounded-md transition-opacity hover:opacity-80">
-          <Image src="/brand/mascot-dark.png" alt="Outpost" width={24} height={24} className="size-6" />
+          <Image src="/brand/mascot-dark.png" alt="Outpost" width={24} height={24} className="invert dark:invert-0 size-6" />
         </Link>
         <span className="text-sm font-medium">{workspace.name}</span>
-        <Badge variant="outline" className="border-white/15 text-xs font-normal text-muted-foreground">
+        <Badge variant="outline" className="border-foreground/15 text-xs font-normal text-muted-foreground">
           View only
         </Badge>
+        <div className="ml-auto"><ThemeToggle /></div>
       </header>
 
       <ResizablePanelGroup orientation="horizontal" className="flex-1">

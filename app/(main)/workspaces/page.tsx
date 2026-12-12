@@ -37,7 +37,7 @@ export default async function WorkspacesPage() {
       </div>
 
       {workspaces.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/10 py-16 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-foreground/10 py-16 text-center text-sm text-muted-foreground">
           No workspaces yet. Start one from the dashboard or with New workspace.
         </p>
       ) : (

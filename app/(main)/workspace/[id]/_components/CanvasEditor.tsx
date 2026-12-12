@@ -2,6 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useUser } from "@clerk/nextjs";
+import { useTheme } from "next-themes";
 import {
   Tldraw,
   atom,
@@ -79,6 +80,7 @@ export function CanvasEditor({
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { setCanvasEditor } = useWorkspaceEditors();
   const { user } = useUser();
+  const { resolvedTheme } = useTheme();
 
   // Gives other collaborators this user's real name/avatar on their cursor instead of "New User".
   // Memoized on primitives because useSync reconnects whenever the users object changes.
@@ -166,7 +168,7 @@ export function CanvasEditor({
         user={currentUser}
         onMount={handleMount}
         components={components}
-        colorScheme="dark"
+        colorScheme={resolvedTheme === "light" ? "light" : "dark"}
         shapeUtils={shapeUtils}
         licenseKey={process.env.NEXT_PUBLIC_TLDRAW_LICENSE_KEY}
       />

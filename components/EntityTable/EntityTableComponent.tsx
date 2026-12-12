@@ -40,7 +40,7 @@ export function EntityTableComponent({ shape }: { shape: EntityTableShape }) {
       // Only swallow events while editing, so the shape can still be selected and dragged.
       onPointerDown={(e) => isEditing && e.stopPropagation()}
     >
-      <div className="h-full overflow-hidden rounded-md border border-white/15 bg-card">
+      <div className="h-full overflow-hidden rounded-md border border-foreground/15 bg-card">
         <div
           style={{ height: HEADER_HEIGHT }}
           className="flex items-center bg-primary/15 px-2.5 text-sm font-semibold text-foreground"
@@ -64,7 +64,7 @@ export function EntityTableComponent({ shape }: { shape: EntityTableShape }) {
             <div
               key={row.id}
               style={{ height: ROW_HEIGHT }}
-              className="flex items-center gap-1.5 border-t border-white/8 px-2.5 text-xs"
+              className="flex items-center gap-1.5 border-t border-foreground/8 px-2.5 text-xs"
               onDoubleClick={() => isEditing && setEditingRowId(row.id)}
             >
               <KeyBadge label="PK" on={row.isPK} editing={isEditingRow} onToggle={() => updateRow(row.id, { isPK: !row.isPK })} />
@@ -118,7 +118,7 @@ export function EntityTableComponent({ shape }: { shape: EntityTableShape }) {
       {isEditing && (
         <button
           onClick={addRow}
-          className="absolute inset-x-0 top-full mt-1 rounded-md border border-white/15 bg-card py-1 text-xs text-muted-foreground shadow-lg hover:bg-white/5 hover:text-foreground"
+          className="absolute inset-x-0 top-full mt-1 rounded-md border border-foreground/15 bg-card py-1 text-xs text-muted-foreground shadow-lg hover:bg-foreground/5 hover:text-foreground"
         >
           + Add row
         </button>
