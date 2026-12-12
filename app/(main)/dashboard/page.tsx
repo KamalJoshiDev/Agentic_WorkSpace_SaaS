@@ -60,7 +60,7 @@ export default async function DashboardPage() {
         </div>
 
         {workspaces.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-foreground/10 py-10 text-center text-sm text-muted-foreground">
             No workspaces yet. Describe what you want to plan above to start
             one.
           </p>

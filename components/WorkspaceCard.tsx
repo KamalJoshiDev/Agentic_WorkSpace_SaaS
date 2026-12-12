@@ -31,7 +31,7 @@ export function WorkspaceCard({
   return (
     <div
       className={`group relative flex h-36 flex-col gap-1 rounded-md bg-muted p-3.5 shadow-sm shadow-black/40 ring-1 transition-colors hover:bg-secondary ${
-        highlighted ? "shadow-lg ring-primary/60" : "ring-white/6"
+        highlighted ? "shadow-lg ring-primary/60" : "ring-foreground/6"
       }`}
     >
       {/* after:inset-0 stretches the link over the whole card, so `actions` can sit on top
@@ -71,7 +71,7 @@ function CreatorAvatar({ creator }: { creator: WorkspaceCardData["creator"] }) {
   ) : (
     <span
       title={name}
-      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-medium text-foreground"
+      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-[10px] font-medium text-foreground"
     >
       {name.charAt(0).toUpperCase()}
     </span>
