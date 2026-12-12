@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import type { UIMessage } from "ai";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,10 +14,18 @@ import { useWorkspaceAgentChat } from "@/hooks/use-workspace-agent-chat";
 // page.tsx is a server component, so this is the button plus the panel it toggles. The chat
 // itself is created here (not inside AgentChatPanel) and kept mounted even while closed, so
 // closing/reopening the panel doesn't wipe the conversation.
-export function AgentToggleButton({ workspaceId, initialPrompt }: { workspaceId: string; initialPrompt?: string }) {
+export function AgentToggleButton({
+  workspaceId,
+  initialPrompt,
+  initialMessages,
+}: {
+  workspaceId: string;
+  initialPrompt?: string;
+  initialMessages: UIMessage[];
+}) {
   const [isOpen, setIsOpen] = useState(!!initialPrompt);
   const { canvasEditor, docEditor } = useWorkspaceEditors();
-  const chat = useWorkspaceAgentChat(workspaceId, { canvasEditor, docEditor });
+  const chat = useWorkspaceAgentChat(workspaceId, { canvasEditor, docEditor }, initialMessages);
   const router = useRouter();
   const pathname = usePathname();
   const promptSent = useRef(false);
@@ -45,7 +54,7 @@ export function AgentToggleButton({ workspaceId, initialPrompt }: { workspaceId:
           </>
         )}
       </Button>
-      {isOpen && <AgentChatPanel chat={chat} isReady={!!canvasEditor || !!docEditor} />}
+      {isOpen && <AgentChatPanel chat={chat} workspaceId={workspaceId} isReady={!!canvasEditor || !!docEditor} />}
     </>
   );
 }

@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
+import { toast } from "sonner";
 import type { Editor } from "tldraw";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { agentToolDefs, docToolDefs, fail, type ToolResult } from "@/lib/agent-tools";
 import { PROMPT_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
 import { executeCanvasTool, summarizeCanvas, type ShapeIdMap } from "@/lib/agent-canvas";
 import { executeDocTool, summarizeDoc } from "@/lib/agent-doc";
+import { saveAgentMessages } from "@/actions/agent-chat";
 import { refreshPromptUsage } from "@/components/PlanButton";
 import { useUpgradeDialog } from "@/components/UpgradeDialog";
 
@@ -30,7 +32,7 @@ function runTool({ canvasEditor, docEditor }: Editors, idMap: ShapeIdMap, toolNa
   }
 }
 
-export function useWorkspaceAgentChat(workspaceId: string, editors: Editors) {
+export function useWorkspaceAgentChat(workspaceId: string, editors: Editors, initialMessages: UIMessage[] = []) {
   const idMap = useRef<ShapeIdMap>(new Map());
   const openUpgrade = useUpgradeDialog();
   const editorsRef = useRef(editors);
@@ -59,8 +61,15 @@ export function useWorkspaceAgentChat(workspaceId: string, editors: Editors) {
 
   const chat = useChat({
     transport,
+    // The saved conversation, so a reload (or a teammate opening the workspace) picks up where it left off.
+    messages: initialMessages,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
-    onFinish: refreshPromptUsage,
+    onFinish: ({ messages }) => {
+      refreshPromptUsage();
+      // A turn can span several requests (one per round of tool calls), but they all extend the same
+      // reply, so the last two messages (the user's and the agent's) are the whole turn.
+      saveAgentMessages(workspaceId, messages.slice(-2)).catch(() => toast.error("Couldn't save the chat history"));
+    },
     onError: (error) => {
       if (!error.message.includes(PROMPT_LIMIT_ERROR)) return;
       refreshPromptUsage();
