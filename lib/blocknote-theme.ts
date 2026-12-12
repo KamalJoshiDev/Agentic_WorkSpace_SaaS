@@ -16,3 +16,21 @@ export const outpostDarkTheme = {
   borderRadius: 8,
   fontFamily: "var(--font-geist-sans)",
 };
+
+// Light counterpart, matching the light tokens in globals.css.
+export const outpostLightTheme = {
+  colors: {
+    editor: { text: "oklch(0.18 0.01 285)", background: "oklch(0.985 0.002 85)" },
+    menu: { text: "oklch(0.18 0.01 285)", background: "oklch(1 0 0)" },
+    tooltip: { text: "oklch(0.18 0.01 285)", background: "oklch(1 0 0)" },
+    hovered: { text: "oklch(0.18 0.01 285)", background: "oklch(0.95 0.004 285)" },
+    selected: { text: "oklch(0.18 0.01 285)", background: "oklch(0.9 0.006 285)" },
+    disabled: { text: "oklch(0.55 0 0)", background: "oklch(0.95 0.004 285)" },
+    shadow: "oklch(0 0 0 / 12%)",
+    border: "oklch(0 0 0 / 10%)",
+    sideMenu: "oklch(0.55 0 0)",
+    highlights: {},
+  },
+  borderRadius: 8,
+  fontFamily: "var(--font-geist-sans)",
+};

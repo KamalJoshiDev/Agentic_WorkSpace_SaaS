@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@clerk/ui/themes/shadcn.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -49,9 +50,46 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Outpost is dark-mode only, so :root and .dark share one palette — no light variant to maintain. */
-:root,
+/* Light palette (default tokens); the toggle adds .dark on <html> for the dark one below. */
+:root {
+  --background: oklch(0.985 0.002 85);
+  --foreground: oklch(0.18 0.01 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.01 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.01 285);
+  /* Same amber brand color, slightly deeper so text and buttons stay readable on white */
+  --primary: oklch(0.66 0.17 52);
+  --primary-foreground: oklch(0.99 0.005 60);
+  --secondary: oklch(0.95 0.004 285);
+  --secondary-foreground: oklch(0.2 0.01 285);
+  --muted: oklch(0.95 0.004 285);
+  --muted-foreground: oklch(0.48 0.01 285);
+  --accent: oklch(0.95 0.03 65);
+  --accent-foreground: oklch(0.3 0.06 55);
+  --destructive: oklch(0.58 0.22 25);
+  --border: oklch(0 0 0 / 10%);
+  --input: oklch(0 0 0 / 12%);
+  --ring: oklch(0.66 0.17 52 / 50%);
+  --chart-1: oklch(0.66 0.17 52);
+  --chart-2: oklch(0.55 0.14 40);
+  --chart-3: oklch(0.6 0.02 285);
+  --chart-4: oklch(0.7 0.01 285);
+  --chart-5: oklch(0.8 0.01 285);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.97 0.003 285);
+  --sidebar-foreground: oklch(0.18 0.01 285);
+  --sidebar-primary: oklch(0.66 0.17 52);
+  --sidebar-primary-foreground: oklch(0.99 0.005 60);
+  --sidebar-accent: oklch(0.94 0.004 285);
+  --sidebar-accent-foreground: oklch(0.18 0.01 285);
+  --sidebar-border: oklch(0 0 0 / 10%);
+  --sidebar-ring: oklch(0.66 0.17 52 / 50%);
+  --topo-edge: oklch(0.5 0 0 / 0.45);
+}
+
 .dark {
+  --topo-edge: oklch(1 0 0 / 0.45);
   --background: oklch(0.13 0.004 285);
   --foreground: oklch(0.97 0.002 285);
   --card: oklch(0.17 0.005 285);
@@ -129,7 +167,7 @@
     background: radial-gradient(ellipse 40% 50% at 50% 42%,
         oklch(0.78 0.16 60),
         oklch(0.74 0.16 55 / 0.55) 45%,
-        oklch(1 0 0 / 0.45) 75%);
+        var(--topo-edge) 75%);
     mask-image:
       url("/textures/topo.svg"),
       radial-gradient(ellipse 75% 70% at 50% 45%, black 30%, transparent 85%);

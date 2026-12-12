@@ -41,7 +41,7 @@ export default function Home() {
             smaller, with MP4 as the fallback for browsers without VP9. */}
         <div className="survey-frame scroll-tilt mx-auto mt-16 max-w-5xl">
           {/* A slightly narrower frame than the 16:9 video, so object-cover trims the sides. */}
-          <div className="aspect-16/9.25 overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl shadow-black/40">
+          <div className="aspect-16/9.25 overflow-hidden rounded-2xl border border-foreground/10 bg-card shadow-2xl shadow-black/40">
             <video
               autoPlay
               muted
@@ -59,7 +59,7 @@ export default function Home() {
       </section>
 
       {/* Social proof — short and factual since there's no real customer logos yet at early access */}
-      <section className="border-t border-white/10 px-6 py-10 md:px-10">
+      <section className="border-t border-foreground/10 px-6 py-10 md:px-10">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-8 text-center sm:flex-row sm:justify-between sm:text-left">
           <p className="text-sm text-muted-foreground">
             Built for teams who sketch first and write specs second
@@ -76,7 +76,7 @@ export default function Home() {
           The rows' copy lives in _data/landing.ts. */}
       <section
         id="product"
-        className="border-t border-white/10 px-6 py-24 md:px-10"
+        className="border-t border-foreground/10 px-6 py-24 md:px-10"
       >
         <div className="mx-auto max-w-5xl">
           <div className="max-w-xl">
@@ -109,7 +109,7 @@ export default function Home() {
       {/* How it works — sets expectations for the shape-by-shape drawing before the CTA */}
       <section
         id="how-it-works"
-        className="border-t border-white/10 px-6 py-24 md:px-10"
+        className="border-t border-foreground/10 px-6 py-24 md:px-10"
       >
         <div className="mx-auto max-w-5xl">
           <SectionLabel>02 · The route</SectionLabel>
@@ -133,7 +133,7 @@ export default function Home() {
       {/* Pricing: the same plans, prices and checkout as the pricing page, straight from Clerk */}
       <section
         id="pricing"
-        className="border-t border-white/10 px-6 py-24 md:px-10"
+        className="border-t border-foreground/10 px-6 py-24 md:px-10"
       >
         <div className="mx-auto mb-12 max-w-5xl text-center">
           <SectionLabel>03 · Pricing</SectionLabel>
@@ -148,7 +148,7 @@ export default function Home() {
       </section>
 
       {/* Closing CTA, back over the map so the page opens and closes on it */}
-      <section className="topo-bg border-t border-white/10 px-6 py-28 md:px-10">
+      <section className="topo-bg border-t border-foreground/10 px-6 py-28 md:px-10">
         <MapAnnotations />
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
           <Image
@@ -156,7 +156,7 @@ export default function Home() {
             alt=""
             width={40}
             height={40}
-            className="opacity-80"
+            className="invert opacity-80 dark:invert-0"
           />
           <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
             Give your workspace a collaborator
@@ -169,7 +169,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-sm text-muted-foreground md:px-10">
+      <footer className="border-t border-foreground/10 px-6 py-8 text-center text-sm text-muted-foreground md:px-10">
         Outpost: an agentic workspace
       </footer>
     </div>
@@ -247,7 +247,7 @@ function Step({
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/60 font-mono text-[10px] text-primary">
           {number}
         </span>
-        <span className="h-px flex-1 border-t border-dashed border-white/15" />
+        <span className="h-px flex-1 border-t border-dashed border-foreground/15" />
       </div>
       <h3 className="mt-4 font-medium">{title}</h3>
       <p className="mt-2 text-sm text-muted-foreground">{children}</p>

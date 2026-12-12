@@ -53,7 +53,7 @@ export function DashboardPrompt() {
       <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">What are we planning today?</h2>
       <p className="mt-2 text-muted-foreground">Describe it, and the agent drafts the doc and the canvas for you.</p>
 
-      <div className="mx-auto mt-7 max-w-3xl rounded-3xl border border-white/12 bg-card/80 p-3 text-left shadow-2xl shadow-black/40 backdrop-blur transition focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10">
+      <div className="mx-auto mt-7 max-w-3xl rounded-3xl border border-foreground/12 bg-card/80 p-3 text-left shadow-2xl shadow-black/40 backdrop-blur transition focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10">
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -88,7 +88,7 @@ export function DashboardPrompt() {
             type="button"
             onClick={() => setPrompt(example)}
             disabled={busy}
-            className="rounded-full border border-white/10 bg-white/3 px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            className="rounded-full border border-foreground/10 bg-foreground/3 px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
           >
             {example}
           </button>
