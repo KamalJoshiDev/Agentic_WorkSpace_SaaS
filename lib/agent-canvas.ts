@@ -53,7 +53,12 @@ function lookupShape(editor: Editor, idMap: ShapeIdMap, id: string) {
 
 function lookupTable(editor: Editor, idMap: ShapeIdMap, id: string) {
   const shape = lookupShape(editor, idMap, id);
-  return shape?.type === "entity-table" ? (shape as EntityTableShape) : undefined;
+  if (shape?.type === "entity-table") return shape as EntityTableShape;
+  // The model sometimes passes a table's name (or a guessed id) instead of its real shape id.
+  const wanted = id.replace(/^(shape:|table[-_])/i, "").toLowerCase();
+  return editor
+    .getCurrentPageShapes()
+    .find((s): s is EntityTableShape => s.type === "entity-table" && (s as EntityTableShape).props.tableName.toLowerCase() === wanted);
 }
 
 // Where an arrow should attach on a table: the vertical center of the named column's row.

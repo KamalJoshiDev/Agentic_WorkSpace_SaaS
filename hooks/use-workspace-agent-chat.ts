@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
-import type { BlockNoteEditor } from "@blocknote/core";
+import type { Block, BlockNoteEditor } from "@blocknote/core";
 import { agentToolDefs, docToolDefs, fail, type ToolResult } from "@/lib/agent-tools";
 import { PROMPT_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
 import { executeCanvasTool, summarizeCanvas, type ShapeIdMap } from "@/lib/agent-canvas";
@@ -32,8 +32,20 @@ function runTool({ canvasEditor, docEditor }: Editors, idMap: ShapeIdMap, toolNa
   }
 }
 
+// What one agent turn can be rolled back to: a history mark on the canvas and a copy of the doc,
+// taken when the user sent the prompt. A surface is only restored if the agent touched it, so
+// undoing never disturbs a side the agent left alone.
+type TurnUndo = {
+  canvasMark: string | null;
+  docBefore: Block[] | null;
+  touchedCanvas: boolean;
+  touchedDoc: boolean;
+};
+
 export function useWorkspaceAgentChat(workspaceId: string, editors: Editors, initialMessages: UIMessage[] = []) {
   const idMap = useRef<ShapeIdMap>(new Map());
+  const turnUndo = useRef<TurnUndo | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
   const openUpgrade = useUpgradeDialog();
   const editorsRef = useRef(editors);
   useEffect(() => {
@@ -76,6 +88,12 @@ export function useWorkspaceAgentChat(workspaceId: string, editors: Editors, ini
       openUpgrade(UPGRADE_REASONS.prompts);
     },
     onToolCall: ({ toolCall }) => {
+      const turn = turnUndo.current;
+      if (turn) {
+        if (toolCall.toolName in docToolDefs) turn.touchedDoc = true;
+        else turn.touchedCanvas = true;
+        setCanUndo(true);
+      }
       const output = runTool(editorsRef.current, idMap.current, toolCall.toolName, toolCall.input);
       // Not awaited: the SDK checks for the automatic resubmit right after this callback returns.
       chat.addToolOutput({
@@ -86,7 +104,38 @@ export function useWorkspaceAgentChat(workspaceId: string, editors: Editors, ini
     },
   });
 
-  return chat;
+  // A user prompt starts a new turn (and replaces the previous undo point); the automatic
+  // follow-ups after tool calls are part of the same turn and don't go through here.
+  const { sendMessage } = chat;
+  const sendPrompt: typeof sendMessage = useCallback(
+    (...args) => {
+      const { canvasEditor, docEditor } = editorsRef.current;
+      turnUndo.current = {
+        canvasMark: canvasEditor ? canvasEditor.markHistoryStoppingPoint("agent-turn") : null,
+        docBefore: docEditor ? structuredClone(docEditor.document) : null,
+        touchedCanvas: false,
+        touchedDoc: false,
+      };
+      setCanUndo(false);
+      return sendMessage(...args);
+    },
+    [sendMessage]
+  );
+
+  // Reverts everything the agent did in its last turn. On the canvas this undoes back to the mark,
+  // so teammates' live edits (which aren't in this user's history) are left alone. The doc is
+  // restored from the copy, so a teammate's edits made during the turn are lost with it.
+  const undoLastTurn = useCallback(() => {
+    const turn = turnUndo.current;
+    const { canvasEditor, docEditor } = editorsRef.current;
+    if (!turn) return;
+    if (turn.touchedCanvas && turn.canvasMark && canvasEditor) canvasEditor.bailToMark(turn.canvasMark);
+    if (turn.touchedDoc && turn.docBefore && docEditor) docEditor.replaceBlocks(docEditor.document, turn.docBefore);
+    turnUndo.current = null;
+    setCanUndo(false);
+  }, []);
+
+  return { ...chat, sendMessage: sendPrompt, canUndo, undoLastTurn };
 }
 
 export type WorkspaceAgentChat = ReturnType<typeof useWorkspaceAgentChat>;

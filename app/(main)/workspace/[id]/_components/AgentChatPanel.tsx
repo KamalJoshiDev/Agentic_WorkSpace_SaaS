@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Send, Square, Trash2, Wand2 } from "lucide-react";
+import { Send, Square, Trash2, Undo2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { isToolUIPart, isDynamicToolUIPart } from "ai";
 import type { WorkspaceAgentChat } from "@/hooks/use-workspace-agent-chat";
@@ -21,7 +21,7 @@ import { clearAgentMessages } from "@/actions/agent-chat";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MicButton } from "@/components/MicButton";
 import { useUpgradeDialog } from "@/components/UpgradeDialog";
-import { PROMPT_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
+import { PROMPT_LIMIT_ERROR, RATE_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
 import { submitOnEnter } from "@/lib/utils";
 
 export function AgentChatPanel({
@@ -35,7 +35,7 @@ export function AgentChatPanel({
 }) {
   const [input, setInput] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
-  const { messages, sendMessage, stop, status, error, setMessages } = chat;
+  const { messages, sendMessage, stop, status, error, setMessages, canUndo, undoLastTurn } = chat;
   const openUpgrade = useUpgradeDialog();
 
   const isBusy = status === "submitted" || status === "streaming";
@@ -48,6 +48,11 @@ export function AgentChatPanel({
       toast.error("Couldn't clear the chat");
     }
     setConfirmClear(false);
+  };
+
+  const handleUndo = () => {
+    undoLastTurn();
+    toast.success("Undid the agent's last changes");
   };
 
   const handleSend = () => {
@@ -137,12 +142,20 @@ export function AgentChatPanel({
                       const toolName = isDynamicToolUIPart(part)
                         ? part.toolName
                         : part.type.replace(/^tool-/, "");
+                      const output =
+                        part.state === "output-available"
+                          ? (part.output as { success?: boolean; error?: string } | undefined)
+                          : undefined;
+                      const failed = output?.success === false;
                       return (
                         <div
                           key={i}
-                          className="rounded-md bg-foreground/10 px-2 py-1 text-xs text-muted-foreground"
+                          className={`rounded-md bg-foreground/10 px-2 py-1 text-xs ${
+                            failed ? "text-red-500" : "text-muted-foreground"
+                          }`}
                         >
-                          {part.state === "output-available" ? "✓" : "…"} {toolName}
+                          {failed ? "✗" : part.state === "output-available" ? "✓" : "…"} {toolName}
+                          {failed && output?.error ? `: ${output.error}` : ""}
                         </div>
                       );
                     }
@@ -174,12 +187,25 @@ export function AgentChatPanel({
                       Upgrade
                     </button>
                   </>
+                ) : error.message.includes(RATE_LIMIT_ERROR) ? (
+                  "You're sending prompts too fast. Wait a few seconds and try again."
+                ) : error.message.includes("too_long") || error.message.includes("too_large") ? (
+                  "That message is too long. Shorten it and try again."
                 ) : (
                   "Something went wrong. Try sending that again."
                 )}
               </p>
             )}
           </div>
+
+          {canUndo && !isBusy && (
+            <div className="flex shrink-0 justify-center px-3 pb-3">
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleUndo}>
+                <Undo2 className="size-3.5" />
+                Undo last agent turn
+              </Button>
+            </div>
+          )}
 
           <div className="flex shrink-0 items-end gap-2 border-t border-foreground/6 p-3">
             <textarea
