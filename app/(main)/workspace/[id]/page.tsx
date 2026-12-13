@@ -15,6 +15,7 @@ import { AgentToggleButton } from "./_components/AgentToggleButton";
 import { ShareDialog } from "./_components/ShareDialog";
 import { ExportMenu } from "./_components/ExportMenu";
 import { ImportSchemaDialog } from "./_components/ImportSchemaDialog";
+import { HistoryDialog } from "./_components/HistoryDialog";
 import { getEntitlements, workspaceOwnerId, workspaceOwnerSelect } from "@/lib/billing";
 import { PlanButton } from "@/components/PlanButton";
 import { WorkspaceEditorsProvider } from "@/components/WorkspaceEditorsContext";
@@ -107,7 +108,8 @@ export default async function WorkspacePage({
           <div className="flex flex-1 items-center justify-end gap-2">
             <ThemeToggle />
             <PlanButton upgradeOnlyWhenOut />
-            <ImportSchemaDialog />
+            <HistoryDialog workspaceId={id} />
+            <ImportSchemaDialog workspaceId={id} />
             <ExportMenu workspaceName={workspace.name} canExportPdf={entitlements.pdfExport} />
             <ShareDialog
               workspaceId={id}

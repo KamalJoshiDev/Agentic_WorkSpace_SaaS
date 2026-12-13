@@ -134,9 +134,9 @@ export function ExportMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button variant="outline" size="sm" className="gap-1.5" aria-label="Export" title="Export">
           <Download className="size-4" />
-          {exporting ? "Exporting..." : "Export"}
+          <span className="hidden 2xl:inline">{exporting ? "Exporting..." : "Export"}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
