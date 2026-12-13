@@ -57,6 +57,7 @@ model Workspace {
   canvas       Canvas?
   agentPrompts AgentPrompt[]
   agentMessages AgentMessage[]
+  versions      WorkspaceVersion[]
 
   @@index([creatorId])
   @@index([clerkOrgId])
@@ -118,5 +119,25 @@ model AgentMessage {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, messageId])
+  @@index([workspaceId, createdAt])
+}
+
+// A saved point in a workspace's history: copies of the canvas shapes and the doc blocks, taken
+// by hand or automatically before something that changes a lot (agent turn, import, restore).
+model WorkspaceVersion {
+  id          String   @id @default(cuid())
+  workspaceId String
+  label       String
+  // Short description of what's inside, e.g. "3 tables, 12 shapes, 8 doc blocks".
+  summary     String
+  // Display name of who made it; a copy, so it stays readable if the user is removed.
+  createdBy   String?
+  // Null when that side wasn't open while saving; restoring then leaves it alone.
+  canvas      Json?
+  doc         Json?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
   @@index([workspaceId, createdAt])
 }

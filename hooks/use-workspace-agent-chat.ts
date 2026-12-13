@@ -11,6 +11,7 @@ import { PROMPT_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
 import { executeCanvasTool, summarizeCanvas, type ShapeIdMap } from "@/lib/agent-canvas";
 import { executeDocTool, summarizeDoc } from "@/lib/agent-doc";
 import { saveAgentMessages } from "@/actions/agent-chat";
+import { saveCurrentVersion } from "@/lib/versions";
 import { refreshPromptUsage } from "@/components/PlanButton";
 import { useUpgradeDialog } from "@/components/UpgradeDialog";
 
@@ -78,6 +79,16 @@ export function useWorkspaceAgentChat(workspaceId: string, editors: Editors, ini
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     onFinish: ({ messages }) => {
       refreshPromptUsage();
+      // Once the whole turn is over (no more tool rounds coming), keep a copy of the result in version
+      // history. This is what gives a brand new workspace, empty before its first prompt, an entry.
+      const turn = turnUndo.current;
+      if ((turn?.touchedCanvas || turn?.touchedDoc) && !lastAssistantMessageIsCompleteWithToolCalls({ messages })) {
+        const question = messages.findLast((m) => m.role === "user");
+        const text = question?.parts.map((p) => (p.type === "text" ? p.text : "")).join("") ?? "";
+        saveCurrentVersion(workspaceId, editorsRef.current, `After you asked the agent: "${text}"`).catch(() =>
+          toast.error("Couldn't save a version of the result")
+        );
+      }
       // A turn can span several requests (one per round of tool calls), but they all extend the same
       // reply, so the last two messages (the user's and the agent's) are the whole turn.
       saveAgentMessages(workspaceId, messages.slice(-2)).catch(() => toast.error("Couldn't save the chat history"));
@@ -117,9 +128,15 @@ export function useWorkspaceAgentChat(workspaceId: string, editors: Editors, ini
         touchedDoc: false,
       };
       setCanUndo(false);
+      // Also kept in version history (copied now, saved in the background), which outlasts undo.
+      const message = args[0];
+      const text = message && "text" in message ? message.text : "";
+      saveCurrentVersion(workspaceId, editorsRef.current, `Before you asked the agent: "${text}"`).catch(() =>
+        toast.error("Couldn't save a version before this prompt")
+      );
       return sendMessage(...args);
     },
-    [sendMessage]
+    [sendMessage, workspaceId]
   );
 
   // Reverts everything the agent did in its last turn. On the canvas this undoes back to the mark,

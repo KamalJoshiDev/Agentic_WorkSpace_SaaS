@@ -20,10 +20,11 @@ import { executeDocTool } from "@/lib/agent-doc";
 import { drawSchema } from "@/lib/import-canvas";
 import { MAX_IMPORT_CHARS, parseSchema } from "@/lib/import-schema";
 import { schemaToMarkdown } from "@/lib/schema-doc";
+import { saveCurrentVersion } from "@/lib/versions";
 
 // Paste or upload SQL / Prisma and get the ERD on the canvas. Parsing happens in the browser,
 // with a preview of what was found before anything is drawn.
-export function ImportSchemaDialog() {
+export function ImportSchemaDialog({ workspaceId }: { workspaceId: string }) {
   const [open, setOpen] = useState(false);
   const [source, setSource] = useState("");
   const [writeDoc, setWriteDoc] = useState(true);
@@ -40,6 +41,10 @@ export function ImportSchemaDialog() {
 
   const handleImport = () => {
     if (!canvasEditor || !parsed || tables.length === 0) return;
+    // Captured before anything is drawn; saving finishes in the background.
+    saveCurrentVersion(workspaceId, { canvasEditor, docEditor }, "Before you imported a schema").catch(() =>
+      toast.error("Couldn't save a version before importing")
+    );
     try {
       drawSchema(canvasEditor, parsed.schema);
       // Added at the end of the doc (or fills an empty one), so nothing already written is lost.
@@ -57,9 +62,9 @@ export function ImportSchemaDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button variant="outline" size="sm" className="gap-1.5" aria-label="Import schema" title="Import schema">
           <Upload className="size-4" />
-          Import
+          <span className="hidden 2xl:inline">Import</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
