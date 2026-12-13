@@ -14,6 +14,7 @@ import { CanvasEditor } from "./_components/CanvasEditor";
 import { AgentToggleButton } from "./_components/AgentToggleButton";
 import { ShareDialog } from "./_components/ShareDialog";
 import { ExportMenu } from "./_components/ExportMenu";
+import { ImportSchemaDialog } from "./_components/ImportSchemaDialog";
 import { getEntitlements, workspaceOwnerId, workspaceOwnerSelect } from "@/lib/billing";
 import { PlanButton } from "@/components/PlanButton";
 import { WorkspaceEditorsProvider } from "@/components/WorkspaceEditorsContext";
@@ -106,6 +107,7 @@ export default async function WorkspacePage({
           <div className="flex flex-1 items-center justify-end gap-2">
             <ThemeToggle />
             <PlanButton upgradeOnlyWhenOut />
+            <ImportSchemaDialog />
             <ExportMenu workspaceName={workspace.name} canExportPdf={entitlements.pdfExport} />
             <ShareDialog
               workspaceId={id}

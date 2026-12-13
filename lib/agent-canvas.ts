@@ -62,12 +62,12 @@ function lookupTable(editor: Editor, idMap: ShapeIdMap, id: string) {
 }
 
 // Where an arrow should attach on a table: the vertical center of the named column's row.
-function rowAnchor(table: EntityTableShape, columnName: string): VecModel {
+export function rowAnchor(table: EntityTableShape, columnName: string): VecModel {
   const index = table.props.rows.findIndex((r) => r.name === columnName);
   return { x: 0.5, y: index === -1 ? 0.5 : rowAnchorY(index, table.props.rows.length) };
 }
 
-function createArrowBetween(
+export function createArrowBetween(
   editor: Editor,
   arrowId: TLShapeId,
   from: { id: TLShapeId; anchor?: VecModel },
