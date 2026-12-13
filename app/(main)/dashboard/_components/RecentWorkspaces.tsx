@@ -1,10 +1,16 @@
 import { WorkspaceCard, type WorkspaceCardData } from "@/components/WorkspaceCard";
+import { WorkspaceMenu } from "@/components/WorkspaceMenu";
 
 export function RecentWorkspaces({ workspaces }: { workspaces: WorkspaceCardData[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {workspaces.map((workspace) => (
-        <WorkspaceCard key={workspace.id} workspace={workspace} showStatus />
+        <WorkspaceCard
+          key={workspace.id}
+          workspace={workspace}
+          showStatus
+          actions={<WorkspaceMenu workspace={workspace} />}
+        />
       ))}
     </div>
   );

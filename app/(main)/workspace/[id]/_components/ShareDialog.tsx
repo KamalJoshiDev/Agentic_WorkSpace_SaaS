@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Copy, FileText, LayoutGrid, Lock, RotateCcw, Share2 } from "lucide-react";
+import { Copy, Lock, RotateCcw, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { setWorkspaceSharing } from "@/actions/workspace";
 import { useFetch } from "@/hooks/use-fetch";
-import { useWorkspaceEditors } from "@/components/WorkspaceEditorsContext";
 import { useUpgradeDialog } from "@/components/UpgradeDialog";
 import { UPGRADE_REASONS, type LimitError } from "@/lib/plan-limits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -28,33 +26,20 @@ const noopSubscribe = () => () => {};
 const getOrigin = () => window.location.origin;
 const getServerOrigin = () => "";
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 export function ShareDialog({
   workspaceId,
   workspaceName,
   initialShareToken,
   canShare,
-  canExportPdf,
 }: {
   workspaceId: string;
   workspaceName: string;
   initialShareToken: string | null;
   // From the workspace owner's plan, checked on the server (sharing is enforced there too).
   canShare: boolean;
-  canExportPdf: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [shareToken, setShareToken] = useState(initialShareToken);
-  const [exporting, setExporting] = useState<"doc" | "canvas" | null>(null);
-  const { canvasEditor, docEditor } = useWorkspaceEditors();
   const { fn: setSharingFn, loading } = useFetch(setWorkspaceSharing);
   const origin = useSyncExternalStore(noopSubscribe, getOrigin, getServerOrigin);
   const shareUrl = `${origin}/shared/${shareToken}`;
@@ -80,61 +65,6 @@ export function ShareDialog({
     toast.success("Link copied");
   };
 
-  // BlockNote's own exporter builds a real text PDF from the live doc. Both libraries are
-  // loaded only on click, since they're too big to ship with the page.
-  const exportDoc = async () => {
-    if (!docEditor) return;
-    setExporting("doc");
-    try {
-      const [{ PDFExporter, pdfDefaultSchemaMappings }, { pdf }] = await Promise.all([
-        import("@blocknote/xl-pdf-exporter/react-pdf"),
-        import("@react-pdf/renderer"),
-      ]);
-      const exporter = new PDFExporter(docEditor.schema, pdfDefaultSchemaMappings);
-      const pdfDocument = await exporter.toReactPDFDocument(docEditor.document);
-      downloadBlob(await pdf(pdfDocument).toBlob(), `${workspaceName} - doc.pdf`);
-    } catch {
-      toast.error("Couldn't export the doc");
-    } finally {
-      setExporting(null);
-    }
-  };
-
-  // Renders the canvas to a high-res PNG, then wraps it in a single PDF page of the same size.
-  const exportCanvas = async () => {
-    if (!canvasEditor) return;
-    const shapeIds = [...canvasEditor.getCurrentPageShapeIds()];
-    if (shapeIds.length === 0) {
-      toast.error("The canvas is empty");
-      return;
-    }
-
-    setExporting("canvas");
-    try {
-      const { url, width, height } = await canvasEditor.toImageDataUrl(shapeIds, {
-        format: "png",
-        background: true,
-        padding: 32,
-        scale: 2,
-      });
-      const { jsPDF } = await import("jspdf");
-      // Page size is half the image's pixels, so the 2x render stays crisp when zoomed.
-      const [pageWidth, pageHeight] = [width / 2, height / 2];
-      const pdf = new jsPDF({
-        orientation: pageWidth > pageHeight ? "landscape" : "portrait",
-        unit: "px",
-        format: [pageWidth, pageHeight],
-        hotfixes: ["px_scaling"],
-      });
-      pdf.addImage(url, "PNG", 0, 0, pageWidth, pageHeight);
-      pdf.save(`${workspaceName} - canvas.pdf`);
-    } catch {
-      toast.error("Couldn't export the canvas");
-    } finally {
-      setExporting(null);
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -144,7 +74,7 @@ export function ShareDialog({
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
+        <DialogHeader className="pr-8">
           <DialogTitle>Share &ldquo;{workspaceName}&rdquo;</DialogTitle>
           <DialogDescription>
             Anyone in your organization can already open this workspace.
@@ -190,39 +120,6 @@ export function ShareDialog({
           )}
         </div>
 
-        <Separator />
-
-        <div className="space-y-3">
-          <Label className="flex items-center gap-1.5">
-            Export as PDF
-            {!canExportPdf && <Lock className="size-3 text-muted-foreground" />}
-          </Label>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              className="gap-2"
-              onClick={canExportPdf ? exportDoc : () => showUpgrade("pdfExport")}
-              disabled={canExportPdf && (!docEditor || exporting !== null)}
-            >
-              <FileText className="size-4" />
-              {exporting === "doc" ? "Exporting..." : "Doc"}
-            </Button>
-            <Button
-              variant="outline"
-              className="gap-2"
-              onClick={canExportPdf ? exportCanvas : () => showUpgrade("pdfExport")}
-              disabled={canExportPdf && (!canvasEditor || exporting !== null)}
-            >
-              <LayoutGrid className="size-4" />
-              {exporting === "canvas" ? "Exporting..." : "Canvas"}
-            </Button>
-          </div>
-          {canExportPdf && (!docEditor || !canvasEditor) && (
-            <p className="text-xs text-muted-foreground">
-              Switch to the Both view to export {!docEditor ? "the doc" : "the canvas"}.
-            </p>
-          )}
-        </div>
       </DialogContent>
     </Dialog>
   );

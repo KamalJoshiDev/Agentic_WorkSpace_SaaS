@@ -7,6 +7,9 @@ export const FREE_MONTHLY_PROMPTS = 20;
 // Returned by /api/agent when the owner's monthly prompts are used up.
 export const PROMPT_LIMIT_ERROR = "prompt_limit_reached";
 
+// Returned by /api/agent (429) when a user sends requests too fast or has too many running at once.
+export const RATE_LIMIT_ERROR = "rate_limited";
+
 export const UPGRADE_REASONS = {
   prompts: {
     title: "You're out of agent prompts",

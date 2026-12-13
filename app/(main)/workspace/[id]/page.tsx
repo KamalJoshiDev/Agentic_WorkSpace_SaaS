@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Block } from "@blocknote/core";
 import type { TLEditorSnapshot } from "tldraw";
 import { prisma } from "@/lib/prisma";
+import { HISTORY_LIMIT, toChatMessages } from "@/lib/agent-history";
 import { canAccessWorkspace } from "@/lib/workspace-access";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,9 @@ import { DocEditor } from "@/components/DocEditorLoader";
 import { CanvasEditor } from "./_components/CanvasEditor";
 import { AgentToggleButton } from "./_components/AgentToggleButton";
 import { ShareDialog } from "./_components/ShareDialog";
+import { ExportMenu } from "./_components/ExportMenu";
+import { ImportSchemaDialog } from "./_components/ImportSchemaDialog";
+import { HistoryDialog } from "./_components/HistoryDialog";
 import { getEntitlements, workspaceOwnerId, workspaceOwnerSelect } from "@/lib/billing";
 import { PlanButton } from "@/components/PlanButton";
 import { WorkspaceEditorsProvider } from "@/components/WorkspaceEditorsContext";
@@ -49,6 +53,15 @@ export default async function WorkspacePage({
     },
   });
   if (!workspace) notFound();
+
+  // Newest messages first so the limit keeps the latest, then back into reading order.
+  const savedMessages = await prisma.agentMessage.findMany({
+    where: { workspaceId: id },
+    orderBy: { createdAt: "desc" },
+    take: HISTORY_LIMIT,
+    select: { messageId: true, role: true, parts: true },
+  });
+  const initialMessages = toChatMessages(savedMessages.reverse());
   const entitlements = await getEntitlements(workspaceOwnerId(workspace));
 
   const showDoc = view === "doc" || view === "both";
@@ -95,14 +108,20 @@ export default async function WorkspacePage({
           <div className="flex flex-1 items-center justify-end gap-2">
             <ThemeToggle />
             <PlanButton upgradeOnlyWhenOut />
+            <HistoryDialog workspaceId={id} />
+            <ImportSchemaDialog workspaceId={id} />
+            <ExportMenu workspaceName={workspace.name} canExportPdf={entitlements.pdfExport} />
             <ShareDialog
               workspaceId={id}
               workspaceName={workspace.name}
               initialShareToken={workspace.shareToken}
               canShare={entitlements.publicSharing}
-              canExportPdf={entitlements.pdfExport}
             />
-            <AgentToggleButton workspaceId={id} initialPrompt={typeof prompt === "string" ? prompt : undefined} />
+            <AgentToggleButton
+              workspaceId={id}
+              initialPrompt={typeof prompt === "string" ? prompt : undefined}
+              initialMessages={initialMessages}
+            />
           </div>
         </header>
 

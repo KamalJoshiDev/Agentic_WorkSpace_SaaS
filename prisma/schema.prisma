@@ -56,6 +56,8 @@ model Workspace {
   doc          Doc?
   canvas       Canvas?
   agentPrompts AgentPrompt[]
+  agentMessages AgentMessage[]
+  versions      WorkspaceVersion[]
 
   @@index([creatorId])
   @@index([clerkOrgId])
@@ -100,4 +102,42 @@ model AgentPrompt {
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
   @@index([ownerId, createdAt])
+}
+
+// The agent conversation, one row per chat message, so it survives a reload and every teammate
+// sees the same history. One row per message (not one blob per workspace) so two people
+// chatting at once can't overwrite each other. `messageId` is the AI SDK's own message id.
+model AgentMessage {
+  id          String   @id @default(cuid())
+  workspaceId String
+  messageId   String
+  role        String
+  // The message's UI parts (text and finished tool calls), as the AI SDK produced them.
+  parts       Json
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, messageId])
+  @@index([workspaceId, createdAt])
+}
+
+// A saved point in a workspace's history: copies of the canvas shapes and the doc blocks, taken
+// by hand or automatically before something that changes a lot (agent turn, import, restore).
+model WorkspaceVersion {
+  id          String   @id @default(cuid())
+  workspaceId String
+  label       String
+  // Short description of what's inside, e.g. "3 tables, 12 shapes, 8 doc blocks".
+  summary     String
+  // Display name of who made it; a copy, so it stays readable if the user is removed.
+  createdBy   String?
+  // Null when that side wasn't open while saving; restoring then leaves it alone.
+  canvas      Json?
+  doc         Json?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
 }

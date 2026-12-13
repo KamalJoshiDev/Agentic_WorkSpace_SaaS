@@ -2,22 +2,58 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Send, Square, Wand2 } from "lucide-react";
+import { Send, Square, Trash2, Undo2, Wand2 } from "lucide-react";
+import { toast } from "sonner";
 import { isToolUIPart, isDynamicToolUIPart } from "ai";
 import type { WorkspaceAgentChat } from "@/hooks/use-workspace-agent-chat";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { clearAgentMessages } from "@/actions/agent-chat";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MicButton } from "@/components/MicButton";
 import { useUpgradeDialog } from "@/components/UpgradeDialog";
-import { PROMPT_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
+import { PROMPT_LIMIT_ERROR, RATE_LIMIT_ERROR, UPGRADE_REASONS } from "@/lib/plan-limits";
 import { submitOnEnter } from "@/lib/utils";
 
-export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; isReady: boolean }) {
+export function AgentChatPanel({
+  chat,
+  workspaceId,
+  isReady,
+}: {
+  chat: WorkspaceAgentChat;
+  workspaceId: string;
+  isReady: boolean;
+}) {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, stop, status, error } = chat;
+  const [confirmClear, setConfirmClear] = useState(false);
+  const { messages, sendMessage, stop, status, error, setMessages, canUndo, undoLastTurn } = chat;
   const openUpgrade = useUpgradeDialog();
 
   const isBusy = status === "submitted" || status === "streaming";
+
+  const handleClear = async () => {
+    try {
+      await clearAgentMessages(workspaceId);
+      setMessages([]);
+    } catch {
+      toast.error("Couldn't clear the chat");
+    }
+    setConfirmClear(false);
+  };
+
+  const handleUndo = () => {
+    undoLastTurn();
+    toast.success("Undid the agent's last changes");
+  };
 
   const handleSend = () => {
     const trimmed = input.trim();
@@ -45,6 +81,19 @@ export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; is
           <div className="flex h-14 shrink-0 items-center gap-2 border-b border-foreground/6 px-4 text-sm font-medium">
             <Image src="/brand/mascot-dark.png" alt="" width={18} height={18} className="invert dark:invert-0 size-4.5" />
             Outpost Agent
+            {messages.length > 0 && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="ml-auto text-muted-foreground"
+                aria-label="Clear chat"
+                title="Clear chat"
+                disabled={isBusy}
+                onClick={() => setConfirmClear(true)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -93,12 +142,20 @@ export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; is
                       const toolName = isDynamicToolUIPart(part)
                         ? part.toolName
                         : part.type.replace(/^tool-/, "");
+                      const output =
+                        part.state === "output-available"
+                          ? (part.output as { success?: boolean; error?: string } | undefined)
+                          : undefined;
+                      const failed = output?.success === false;
                       return (
                         <div
                           key={i}
-                          className="rounded-md bg-foreground/10 px-2 py-1 text-xs text-muted-foreground"
+                          className={`rounded-md bg-foreground/10 px-2 py-1 text-xs ${
+                            failed ? "text-red-500" : "text-muted-foreground"
+                          }`}
                         >
-                          {part.state === "output-available" ? "✓" : "…"} {toolName}
+                          {failed ? "✗" : part.state === "output-available" ? "✓" : "…"} {toolName}
+                          {failed && output?.error ? `: ${output.error}` : ""}
                         </div>
                       );
                     }
@@ -130,12 +187,25 @@ export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; is
                       Upgrade
                     </button>
                   </>
+                ) : error.message.includes(RATE_LIMIT_ERROR) ? (
+                  "You're sending prompts too fast. Wait a few seconds and try again."
+                ) : error.message.includes("too_long") || error.message.includes("too_large") ? (
+                  "That message is too long. Shorten it and try again."
                 ) : (
                   "Something went wrong. Try sending that again."
                 )}
               </p>
             )}
           </div>
+
+          {canUndo && !isBusy && (
+            <div className="flex shrink-0 justify-center px-3 pb-3">
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleUndo}>
+                <Undo2 className="size-3.5" />
+                Undo last agent turn
+              </Button>
+            </div>
+          )}
 
           <div className="flex shrink-0 items-end gap-2 border-t border-foreground/6 p-3">
             <textarea
@@ -160,6 +230,23 @@ export function AgentChatPanel({ chat, isReady }: { chat: WorkspaceAgentChat; is
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
+
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent className="pointer-events-auto">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear this chat?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This deletes the conversation for everyone in the workspace. The doc and canvas stay as they are.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={handleClear}>
+              Clear chat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
